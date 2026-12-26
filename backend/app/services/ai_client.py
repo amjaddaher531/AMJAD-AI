@@ -11,6 +11,7 @@ import re
 import time
 from typing import Type, TypeVar
 import anthropic
+import httpx
 from pydantic import BaseModel
 from app.config import get_settings
 
@@ -21,12 +22,8 @@ AI_TIMEOUT_SECONDS = 120
 
 _client = anthropic.Anthropic(api_key=_settings.anthropic_api_key, timeout=AI_TIMEOUT_SECONDS, max_retries=1) if _settings.anthropic_api_key else None
 
-_gemini_model = None
-_gemini_api_key = getattr(_settings, "gemini_api_key", None)
-if _gemini_api_key:
-    import google.generativeai as genai
-    genai.configure(api_key=_gemini_api_key)
-    _gemini_model = genai.GenerativeModel(getattr(_settings, "gemini_model", None) or "gemini-2.0-flash")
+_gemini_model = _settings.gemini_model if _settings.gemini_api_key else None
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 
 
 class AIClientError(Exception):
@@ -54,15 +51,29 @@ def _call_claude(full_system: str, user_prompt: str, max_tokens: int, temperatur
 
 
 def _call_gemini(full_system: str, user_prompt: str, max_tokens: int, temperature: float) -> str:
-    response = _gemini_model.generate_content(
-        f"{full_system}\n\n{user_prompt}",
-        generation_config={
-            "max_output_tokens": max_tokens,
-            "temperature": temperature,
+    # Plain REST call. Newer Gemini models ignore sampling settings, so temperature is not sent.
+    response = httpx.post(
+        GEMINI_URL.format(_gemini_model),
+        headers={"x-goog-api-key": _settings.gemini_api_key},
+        json={
+            "systemInstruction": {"parts": [{"text": full_system}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {
+                # The limit also covers the model's thinking, so leave plenty of room.
+                "maxOutputTokens": max(max_tokens * 4, 8192),
+                "responseMimeType": "application/json",
+            },
         },
-        request_options={"timeout": AI_TIMEOUT_SECONDS},
+        timeout=AI_TIMEOUT_SECONDS,
     )
-    return response.text
+    if response.status_code != 200:
+        raise AIClientError(f"Gemini HTTP {response.status_code}: {response.text[:400]}")
+    candidate = (response.json().get("candidates") or [{}])[0]
+    parts = candidate.get("content", {}).get("parts", [])
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    if not text:
+        raise AIClientError(f"Gemini returned no text (finishReason={candidate.get('finishReason')})")
+    return text
 
 
 _PROVIDER_ERRORS = (
