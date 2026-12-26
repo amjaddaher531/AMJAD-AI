@@ -48,6 +48,7 @@ async def analyze_documents(
 
     case = Case(
         id=result.final_report.case_id,
+        owner_uid=current_user["uid"],
         status=result.final_report.final_status.value,
         confidence_score=result.final_report.confidence_score,
         result_json=result.model_dump_json(),
@@ -65,7 +66,7 @@ async def get_case(
     current_user: dict = Depends(get_current_user),
 ):
     case = await session.get(Case, case_id)
-    if not case:
+    if not case or case.owner_uid != current_user["uid"]:
         raise HTTPException(404, "Case not found.")
     return PipelineResult.model_validate(json.loads(case.result_json))
 
@@ -76,7 +77,7 @@ async def list_cases(
     current_user: dict = Depends(get_current_user),
 ):
     from sqlalchemy import select
-    rows = (await session.execute(select(Case).order_by(Case.created_at.desc()))).scalars().all()
+    rows = (await session.execute(select(Case).where(Case.owner_uid == current_user["uid"]).order_by(Case.created_at.desc()))).scalars().all()
     return [
         {"case_id": r.id, "status": r.status, "confidence_score": r.confidence_score,
          "created_at": r.created_at.isoformat()}
@@ -91,7 +92,7 @@ async def export_json(
     current_user: dict = Depends(get_current_user),
 ):
     case = await session.get(Case, case_id)
-    if not case:
+    if not case or case.owner_uid != current_user["uid"]:
         raise HTTPException(404, "Case not found.")
     return Response(content=case.result_json, media_type="application/json",
                      headers={"Content-Disposition": f"attachment; filename=case_{case_id}.json"})
@@ -104,7 +105,7 @@ async def export_pdf(
     current_user: dict = Depends(get_current_user),
 ):
     case = await session.get(Case, case_id)
-    if not case:
+    if not case or case.owner_uid != current_user["uid"]:
         raise HTTPException(404, "Case not found.")
     result = PipelineResult.model_validate(json.loads(case.result_json))
     pdf_bytes = build_pdf(result)
@@ -119,7 +120,7 @@ async def export_excel(
     current_user: dict = Depends(get_current_user),
 ):
     case = await session.get(Case, case_id)
-    if not case:
+    if not case or case.owner_uid != current_user["uid"]:
         raise HTTPException(404, "Case not found.")
     result = PipelineResult.model_validate(json.loads(case.result_json))
     xlsx_bytes = build_excel(result)

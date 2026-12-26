@@ -35,9 +35,9 @@ async def record_correction(session: AsyncSession, record: CorrectionRecord) -> 
     return record
 
 
-async def build_quality_report(session: AsyncSession) -> QualityReport:
-    total_cases = (await session.execute(select(Case))).scalars().all()
-    corrections = (await session.execute(select(Correction))).scalars().all()
+async def build_quality_report(session: AsyncSession, owner_uid: str) -> QualityReport:
+    total_cases = (await session.execute(select(Case).where(Case.owner_uid == owner_uid))).scalars().all()
+    corrections = (await session.execute(select(Correction).where(Correction.case_id.in_([c.id for c in total_cases])))).scalars().all()
 
     total_claims = len(total_cases)
     total_corrections = len(corrections)

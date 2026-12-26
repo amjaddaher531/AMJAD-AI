@@ -1,4 +1,5 @@
 from fastapi import Header, HTTPException
+from firebase_admin import firestore
 from app.services.firebase_auth import verify_firebase_token
 
 
@@ -8,6 +9,10 @@ async def get_current_user(authorization: str = Header(...)) -> dict:
 
     token = authorization.split("Bearer ")[1]
     decoded = verify_firebase_token(token)
+
+    user_doc = firestore.client().collection("users").document(decoded["uid"]).get()
+    if not user_doc.exists or user_doc.to_dict().get("subscriptionActive") is not True:
+        raise HTTPException(status_code=403, detail="Subscription inactive")
 
     return {
         "uid": decoded["uid"],

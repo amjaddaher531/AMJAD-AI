@@ -6,7 +6,7 @@ import type { PipelineResult } from "@/lib/types";
 import CodeTable from "./CodeTable";
 import CompliancePanel from "./CompliancePanel";
 import AuditPanel from "./AuditPanel";
-import { exportUrl } from "@/lib/api";
+import { downloadExport } from "@/lib/api";
 
 const TABS = ["Overview", "Diagnosis (ICD-10)", "Procedures (CPT)", "HCPCS", "Modifiers", "Billing", "Compliance", "Audit"] as const;
 type Tab = (typeof TABS)[number];
@@ -45,15 +45,15 @@ export default function ReportView({ result }: { result: PipelineResult }) {
         <p className="mt-4 text-sm leading-relaxed text-slate-300">{fr.executive_summary}</p>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <a href={exportUrl(fr.case_id, "pdf")} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
+          <button type="button" onClick={() => downloadExport(fr.case_id, "pdf").catch((e) => alert(e.message))} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
             <FileOutput className="h-3.5 w-3.5" /> Download PDF
-          </a>
-          <a href={exportUrl(fr.case_id, "excel")} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
+          </button>
+          <button type="button" onClick={() => downloadExport(fr.case_id, "excel").catch((e) => alert(e.message))} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
             <FileSpreadsheet className="h-3.5 w-3.5" /> Export Excel
-          </a>
-          <a href={exportUrl(fr.case_id, "json")} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
+          </button>
+          <button type="button" onClick={() => downloadExport(fr.case_id, "json").catch((e) => alert(e.message))} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
             <FileJson className="h-3.5 w-3.5" /> Download JSON
-          </a>
+          </button>
         </div>
       </div>
 

@@ -12,6 +12,7 @@ from app.db.database import Base
 class Case(Base):
     __tablename__ = "cases"
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    owner_uid: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(32), default="PROCESSING")
     confidence_score: Mapped[float] = mapped_column(Float, default=0.0)
     result_json: Mapped[str] = mapped_column(Text)  # full PipelineResult as JSON
