@@ -8,6 +8,7 @@ Run locally:
     uvicorn app.main:app --reload --port 8000
 """
 import json
+import logging
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Header
@@ -20,6 +21,7 @@ from app.db.database import init_db
 from app.api.routes_analyze import router as analyze_router
 from app.api.routes_feedback import router as feedback_router
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 settings = get_settings()
 
 # تهيئة Firebase Admin (تدعم متغير Vercel أو الملف المحلي)

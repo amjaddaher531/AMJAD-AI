@@ -4,8 +4,11 @@ when Claude is unavailable (e.g. low credit balance, rate limits, outages).
 Every agent goes through this single choke point so prompting conventions,
 retries, and JSON-parsing stay consistent across the whole pipeline.
 """
+import asyncio
 import json
+import logging
 import re
+import time
 from typing import Type, TypeVar
 import anthropic
 from pydantic import BaseModel
@@ -13,8 +16,10 @@ from app.config import get_settings
 
 T = TypeVar("T", bound=BaseModel)
 _settings = get_settings()
+log = logging.getLogger("amjad.ai")
+AI_TIMEOUT_SECONDS = 120
 
-_client = anthropic.Anthropic(api_key=_settings.anthropic_api_key) if _settings.anthropic_api_key else None
+_client = anthropic.Anthropic(api_key=_settings.anthropic_api_key, timeout=AI_TIMEOUT_SECONDS, max_retries=1) if _settings.anthropic_api_key else None
 
 _gemini_model = None
 _gemini_api_key = getattr(_settings, "gemini_api_key", None)
@@ -55,6 +60,7 @@ def _call_gemini(full_system: str, user_prompt: str, max_tokens: int, temperatur
             "max_output_tokens": max_tokens,
             "temperature": temperature,
         },
+        request_options={"timeout": AI_TIMEOUT_SECONDS},
     )
     return response.text
 
@@ -108,20 +114,24 @@ async def generate_structured(
 
     for provider_name, call_fn in providers:
         for attempt in range(3):
+            log.info("%s: calling %s (attempt %d)", schema.__name__, provider_name, attempt + 1)
+            started = time.monotonic()
             try:
-                raw_text = call_fn(full_system, prompt, max_tokens, temperature)
-            except _PROVIDER_ERRORS as e:
-                last_error = e
-                break
+                # The SDKs are blocking: run them in a thread so the server stays responsive.
+                raw_text = await asyncio.to_thread(call_fn, full_system, prompt, max_tokens, temperature)
             except Exception as e:  # noqa: BLE001
+                log.error("%s: %s failed after %.0fs: %s: %s", schema.__name__, provider_name,
+                          time.monotonic() - started, type(e).__name__, str(e)[:500])
                 last_error = e
                 break
+            log.info("%s: %s answered in %.0fs", schema.__name__, provider_name, time.monotonic() - started)
 
             cleaned = _strip_code_fences(raw_text)
             try:
                 data = json.loads(cleaned)
                 return schema.model_validate(data)
             except Exception as e:  # noqa: BLE001
+                log.warning("%s: invalid JSON from %s: %s", schema.__name__, provider_name, str(e)[:300])
                 last_error = e
                 prompt = (
                     f"{prompt}\n\nYour previous response failed to parse as valid JSON "
