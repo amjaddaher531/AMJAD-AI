@@ -52,7 +52,7 @@ export default function LoginPage() {
           </div>
 
           <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-50">
-            Welcome to Amjad Healthcare AI
+            Welcome to Amjad AI
           </h2>
 
           <p className="mt-2 text-sm text-slate-400">
@@ -113,7 +113,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-ink-950 transition-all hover:bg-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:opacity-50"
           >
             {loading ? "Authenticating..." : "Sign In"}
             <ArrowRight className="h-4 w-4" />

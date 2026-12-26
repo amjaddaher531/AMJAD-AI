@@ -3,10 +3,11 @@ Report export: JSON is just the Pydantic model dump; PDF uses reportlab;
 Excel uses openpyxl with one sheet per major table.
 """
 import io
+from pathlib import Path
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib import colors
 from reportlab.lib.units import inch
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.platypus import SimpleDocTemplate, Image, Table, TableStyle, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 import openpyxl
 
@@ -17,12 +18,14 @@ def build_pdf(result: PipelineResult) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=LETTER, topMargin=0.6 * inch, bottomMargin=0.6 * inch)
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("Title2", parent=styles["Title"], textColor=colors.HexColor("#0B3D3A"))
-    h2 = ParagraphStyle("H2", parent=styles["Heading2"], textColor=colors.HexColor("#0B3D3A"))
+    title_style = ParagraphStyle("Title2", parent=styles["Title"], textColor=colors.HexColor("#0B1A2E"))
+    h2 = ParagraphStyle("H2", parent=styles["Heading2"], textColor=colors.HexColor("#0B1A2E"))
 
     fr = result.final_report
+    logo = Image(str(Path(__file__).with_name("logo.png")), width=2.4 * inch, height=2.4 * inch * 180 / 900)
     story = [
-        Paragraph("Amjad Healthcare AI — Medical Coding &amp; Audit Report", title_style),
+        logo,
+        Paragraph("Amjad AI — Medical Coding &amp; Audit Report", title_style),
         Paragraph(f"Case ID: {fr.case_id}  |  Status: {fr.final_status.value}  |  Confidence: {fr.confidence_score:.1f}%", styles["Normal"]),
         Spacer(1, 12),
         Paragraph("Executive Summary", h2),
@@ -40,7 +43,7 @@ def build_pdf(result: PipelineResult) -> bytes:
             data.append([c.code, c.description[:60], f"{c.confidence_score:.0f}%", c.risk_level.value])
         t = Table(data, colWidths=[70, 260, 70, 60])
         t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0B3D3A")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0B1A2E")),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
             ("FONTSIZE", (0, 0), (-1, -1), 8),

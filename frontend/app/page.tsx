@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Stethoscope, Sparkles, BarChart3, LogIn, MessageCircle, CreditCard, Loader2 } from "lucide-react";
+import { Sparkles, BarChart3, LogIn, MessageCircle, CreditCard, Loader2 } from "lucide-react";
+import Image from "next/image";
+import logo from "./logo.png";
 import FileUpload from "@/components/FileUpload";
 import AgentTimeline from "@/components/AgentTimeline";
 import ReportView from "@/components/ReportView";
@@ -172,10 +174,10 @@ export default function HomePage() {
       <div className="flex min-h-screen flex-col items-center justify-center bg-ink-950 px-6 py-10 text-slate-100">
         <div className="w-full max-w-md rounded-xl border border-ink-800 bg-ink-900/60 p-8 shadow-2xl backdrop-blur-md">
           <div className="flex flex-col items-center text-center mb-6">
-            <div className="rounded-full bg-teal-500/10 p-3 mb-3">
-              <Stethoscope className="h-8 w-8 text-teal-400" />
+            <div className="mb-3">
+              <Image src={logo} alt="Amjad" className="h-auto w-52" priority />
             </div>
-            <h1 className="font-display text-xl font-bold text-slate-50">Amjad Healthcare AI</h1>
+            <h1 className="font-display text-xl font-bold text-slate-50">Amjad AI</h1>
             <p className="text-xs text-slate-400 mt-1">Advanced medical coding and audit platform</p>
           </div>
 
@@ -322,11 +324,11 @@ export default function HomePage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <header className="flex items-center justify-between border-b border-ink-800 pb-6">
         <div className="flex items-center gap-3">
-          <div className="rounded-md bg-teal-500/10 p-2">
-            <Stethoscope className="h-5 w-5 text-teal-400" />
+          <div>
+            <Image src={logo} alt="Amjad" className="h-auto w-32" priority />
           </div>
           <div>
-            <h1 className="font-display text-lg font-semibold text-slate-50">Amjad Healthcare AI</h1>
+            <h1 className="font-display text-lg font-semibold text-slate-50">Amjad AI</h1>
             <p className="text-xs text-slate-500">Multi-agent medical coding &amp; audit platform</p>
           </div>
         </div>

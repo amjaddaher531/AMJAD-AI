@@ -130,7 +130,7 @@ export default function CodeTable({ title, codes, evidenceLinks, caseId }: Props
                         />
                         <button
                           onClick={() => handleFeedback(c, "modified", correctionText, reasonText)}
-                          className="self-start rounded-md bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-500"
+                          className="self-start rounded-md bg-teal-600 px-3 py-1.5 text-xs font-medium text-ink-950 hover:bg-teal-500"
                         >
                           Save correction
                         </button>

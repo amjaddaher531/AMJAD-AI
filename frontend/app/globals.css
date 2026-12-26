@@ -9,14 +9,14 @@
 }
 
 html, body {
-  background: #071A19;
-  color: #EAEEED;
+  background: #0B1A2E;
+  color: #EAF0F7;
   font-family: "Inter", system-ui, sans-serif;
 }
 
 ::selection {
-  background: #12968C;
-  color: #071A19;
+  background: #C9A227;
+  color: #0B1A2E;
 }
 
 .font-display {
@@ -33,7 +33,7 @@ html, body {
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #154846;
+  background: #27436B;
   border-radius: 999px;
 }
 
