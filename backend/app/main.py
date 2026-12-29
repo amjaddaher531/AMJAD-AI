@@ -1,5 +1,5 @@
 """
-Amjad Healthcare AI — backend entrypoint.
+Amjad AI — backend entrypoint.
 
 Run locally:
     cd backend
@@ -20,6 +20,7 @@ from app.config import get_settings
 from app.db.database import init_db
 from app.api.routes_analyze import router as analyze_router
 from app.api.routes_feedback import router as feedback_router
+from app.api.routes_xray import router as xray_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -87,7 +88,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Amjad Healthcare AI",
+    title="Amjad AI",
     description="Multi-agent AI platform for medical coding, billing, RCM, claims review, and audit.",
     version="1.0.0",
     lifespan=lifespan,
@@ -104,11 +105,12 @@ app.add_middleware(
 # تضمين الراوترز
 app.include_router(analyze_router)
 app.include_router(feedback_router)
+app.include_router(xray_router)
 
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "Amjad Healthcare AI", "ai_configured": bool(settings.anthropic_api_key)}
+    return {"status": "ok", "service": "Amjad AI", "ai_configured": bool(settings.anthropic_api_key)}
 
 
 # مثال على مسار محمي يتطلب اشتراكاً فعالاً وتوكن صحيح
