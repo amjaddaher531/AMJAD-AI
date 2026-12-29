@@ -1,9 +1,11 @@
-import os, secrets
+import logging, os
 import httpx
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from app.api.dependencies import get_current_user
 
 router = APIRouter()
+log = logging.getLogger("xray")
 
 PROMPT = """You assist a radiographer with an educational chest radiograph. Plain text, no markdown.
 Views: {views}. Clinical indication: {ind}.
@@ -19,10 +21,7 @@ class Req(BaseModel):
     indication: str = Field("", max_length=300)
 
 @router.post("/api/xray")
-async def xray(req: Req, x_access_code: str = Header("")):
-    code = os.getenv("XRAY_CODE", "")
-    if not code or not secrets.compare_digest(x_access_code.encode(), code.encode()):
-        raise HTTPException(401)
+async def xray(req: Req, user: dict = Depends(get_current_user)):
     prompt = PROMPT.format(views=req.views, ind=req.indication or "not given", cpt=71044 + req.views)
     async with httpx.AsyncClient(timeout=90) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
@@ -32,5 +31,6 @@ async def xray(req: Req, x_access_code: str = Header("")):
                       {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": req.image}},
                       {"type": "text", "text": prompt}]}]})
     if r.status_code != 200:
+        log.error("Claude API %s: %s", r.status_code, r.text[:500])
         raise HTTPException(502, "model error")
     return {"report": "".join(b.get("text", "") for b in r.json()["content"])}
