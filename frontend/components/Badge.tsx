@@ -21,7 +21,7 @@ export function ConfidenceBar({ score }: { score: number }) {
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-ink-800">
         <div className={clsx("h-full rounded-full", color)} style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
       </div>
-      <span className="font-mono-code text-xs text-slate-400">{score.toFixed(0)}%</span>
+      <span className="font-cambria text-sm text-slate-300">{score.toFixed(0)}%</span>
     </div>
   );
 }

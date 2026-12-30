@@ -36,13 +36,15 @@ export default function ReportView({ result }: { result: PipelineResult }) {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <span className="font-mono-code text-2xl font-semibold text-slate-50">
+            <span className="font-cambria text-2xl font-semibold text-slate-50">
               {fr.confidence_score.toFixed(0)}%
             </span>
             <span className="text-xs text-slate-500">Overall confidence</span>
           </div>
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-slate-300">{fr.executive_summary}</p>
+        <p className="mt-4 text-sm leading-relaxed text-slate-300">
+          {fr.executive_summary.replace("Coded by Amjad Engine without AI. ", "")}
+        </p>
 
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" onClick={() => downloadExport(fr.case_id, "pdf").catch((e) => alert(e.message))} className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-teal-600">
