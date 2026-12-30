@@ -30,6 +30,63 @@ class AIClientError(Exception):
     pass
 
 
+_local_on = bool(_settings.local_ai_url and _settings.local_ai_model)
+
+
+def _post_local(messages: list, max_tokens: int, temperature: float) -> str:
+    headers = {"Authorization": f"Bearer {_settings.local_ai_key}"} if _settings.local_ai_key else {}
+    r = httpx.post(
+        _settings.local_ai_url.rstrip("/") + "/chat/completions",
+        headers=headers,
+        json={"model": _settings.local_ai_model, "messages": messages,
+              "max_tokens": max_tokens, "temperature": temperature},
+        # Short connect timeout: if the server is off, move on quickly.
+        timeout=httpx.Timeout(AI_TIMEOUT_SECONDS, connect=5),
+    )
+    if r.status_code != 200:
+        raise AIClientError(f"Local model HTTP {r.status_code}: {r.text[:400]}")
+    choice = r.json()["choices"][0]
+    if choice.get("finish_reason") == "length":
+        raise AIClientError("Local model reply was cut off")
+    return choice["message"]["content"] or ""
+
+
+def _call_local(full_system: str, user_prompt: str, max_tokens: int, temperature: float) -> str:
+    return _post_local([{"role": "system", "content": full_system},
+                        {"role": "user", "content": user_prompt}], max_tokens, temperature)
+
+
+_XRAY_SECTIONS = ("IMAGE QUALITY", "FINDINGS", "IMPRESSION", "CODING")
+
+
+async def read_image(prompt: str, image_b64: str, claude_model: str) -> tuple[str, str]:
+    """Returns (report, provider). Own model first, then Claude."""
+    if _local_on:
+        try:
+            text = await asyncio.to_thread(_post_local, [{"role": "user", "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+            ]}], 4000, 0.0)
+            # Checks the report's shape only, not whether it is medically right.
+            if all(s in text.upper() for s in _XRAY_SECTIONS):
+                return text, "local"
+            log.warning("xray: local report is missing sections")
+        except Exception as e:  # noqa: BLE001
+            log.error("xray: local failed: %s: %s", type(e).__name__, str(e)[:500])
+
+    if not _settings.allow_cloud_fallback or _client is None:
+        raise AIClientError("No provider could read the image")
+
+    response = await asyncio.to_thread(
+        _client.messages.create, model=claude_model, max_tokens=4000,
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": image_b64}},
+            {"type": "text", "text": prompt},
+        ]}],
+    )
+    return "".join(b.text for b in response.content if b.type == "text"), "claude"
+
+
 def _strip_code_fences(text: str) -> str:
     text = text.strip()
     text = re.sub(r"^```(json)?", "", text).strip()
@@ -96,9 +153,10 @@ async def generate_structured(
     falls back to Gemini automatically. Raises AIClientError only if every
     configured provider fails.
     """
-    if _client is None and _gemini_model is None:
+    cloud = _settings.allow_cloud_fallback
+    if not _local_on and not (cloud and (_client or _gemini_model)):
         raise AIClientError(
-            "No AI provider configured. Set ANTHROPIC_API_KEY and/or GEMINI_API_KEY."
+            "No AI provider configured. Set LOCAL_AI_URL, ANTHROPIC_API_KEY or GEMINI_API_KEY."
         )
 
     schema_hint = json.dumps(schema.model_json_schema(), indent=2)
@@ -115,9 +173,11 @@ async def generate_structured(
     )
 
     providers = []
-    if _client is not None:
+    if _local_on:
+        providers.append(("local", _call_local))
+    if cloud and _client is not None:
         providers.append(("claude", _call_claude))
-    if _gemini_model is not None:
+    if cloud and _gemini_model is not None:
         providers.append(("gemini", _call_gemini))
 
     last_error = None
