@@ -14,6 +14,7 @@ from app.models.schemas import PipelineResult
 from app.services.document_service import extract_file
 from app.agents.orchestrator import run_pipeline
 from app.services.export_service import build_pdf, build_excel
+from app.services.intake_form import parse_form
 from app.api.dependencies import get_current_user
 
 router = APIRouter(prefix="/api", tags=["analyze"])
@@ -44,7 +45,7 @@ async def analyze_documents(
             raise HTTPException(400, str(e))
 
     case_id = str(uuid.uuid4())[:8].upper()
-    result = await run_pipeline(extracted, case_id=case_id)
+    result = await run_pipeline(extracted, case_id=case_id, form=parse_form(case_form))
 
     case = Case(
         id=result.final_report.case_id,
