@@ -1,8 +1,8 @@
 import logging, os
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from app.api.dependencies import get_current_user
+from app.services.ai_client import read_image
 
 router = APIRouter()
 log = logging.getLogger("xray")
@@ -23,14 +23,9 @@ class Req(BaseModel):
 @router.post("/api/xray")
 async def xray(req: Req, user: dict = Depends(get_current_user)):
     prompt = PROMPT.format(views=req.views, ind=req.indication or "not given", cpt=71044 + req.views)
-    async with httpx.AsyncClient(timeout=90) as c:
-        r = await c.post("https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
-            json={"model": os.getenv("XRAY_MODEL", "claude-sonnet-5-6"), "max_tokens": 4000,
-                  "messages": [{"role": "user", "content": [
-                      {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": req.image}},
-                      {"type": "text", "text": prompt}]}]})
-    if r.status_code != 200:
-        log.error("Claude API %s: %s", r.status_code, r.text[:500])
+    try:
+        report, source = await read_image(prompt, req.image, os.getenv("XRAY_MODEL", "claude-sonnet-5-6"))
+    except Exception as e:  # noqa: BLE001
+        log.error("xray failed: %s: %s", type(e).__name__, str(e)[:500])
         raise HTTPException(502, "model error")
-    return {"report": "".join(b.get("text", "") for b in r.json()["content"])}
+    return {"report": report, "source": source}
