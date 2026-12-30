@@ -14,7 +14,8 @@ from app.models.schemas import PipelineResult
 from app.services.document_service import extract_file
 from app.agents.orchestrator import run_pipeline
 from app.services.export_service import build_pdf, build_excel
-from app.services.intake_form import parse_form
+from app.services.intake_form import parse_form, form_text
+from app.services.engine_direct import run_direct
 from app.api.dependencies import get_current_user
 
 router = APIRouter(prefix="/api", tags=["analyze"])
@@ -22,14 +23,11 @@ router = APIRouter(prefix="/api", tags=["analyze"])
 
 @router.post("/analyze", response_model=PipelineResult)
 async def analyze_documents(
-    files: list[UploadFile] = File(...),
+    files: list[UploadFile] = File(default=[]),
     case_form: str | None = Form(None),
     session: AsyncSession = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    if not files:
-        raise HTTPException(400, "No files uploaded.")
-
     if case_form:
         try:
             json.loads(case_form)
@@ -44,8 +42,13 @@ async def analyze_documents(
         except ValueError as e:
             raise HTTPException(400, str(e))
 
+    form = parse_form(case_form)
+    if not files and not form_text(form):
+        raise HTTPException(400, "Fill in the case details or upload a file.")
+
     case_id = str(uuid.uuid4())[:8].upper()
-    result = await run_pipeline(extracted, case_id=case_id, form=parse_form(case_form))
+    # Amjad Engine first; the AI pipeline only for what its rules do not fully understand.
+    result = await run_direct(extracted, case_id, form) or await run_pipeline(extracted, case_id=case_id, form=form)
 
     case = Case(
         id=result.final_report.case_id,
