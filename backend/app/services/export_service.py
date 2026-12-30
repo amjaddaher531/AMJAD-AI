@@ -3,6 +3,7 @@ Report export: JSON is just the Pydantic model dump; PDF uses reportlab;
 Excel uses openpyxl with one sheet per major table.
 """
 import io
+from xml.sax.saxutils import escape
 from pathlib import Path
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib import colors
@@ -32,6 +33,16 @@ def build_pdf(result: PipelineResult) -> bytes:
         Paragraph(fr.executive_summary, styles["Normal"]),
         Spacer(1, 12),
     ]
+
+    info = fr.patient_info
+    story.append(Paragraph("Patient &amp; Visit Details", h2))
+    for label, value in (("Patient", info.patient_name), ("Sex", info.patient_sex),
+                         ("Provider", info.provider_name), ("Visit date", info.visit_date)):
+        if value:
+            story.append(Paragraph(f"{label}: {escape(str(value))}", styles["Normal"]))
+    for line in (info.intake_form or "").splitlines():
+        story.append(Paragraph(escape(line), styles["Normal"]))
+    story.append(Spacer(1, 12))
 
     def code_table(title: str, rows):
         story.append(Paragraph(title, h2))
@@ -82,6 +93,10 @@ def build_excel(result: PipelineResult) -> bytes:
     ws.append(["Final Status", fr.final_status.value])
     ws.append(["Confidence Score", fr.confidence_score])
     ws.append(["Executive Summary", fr.executive_summary])
+    ws.append(["Patient", fr.patient_info.patient_name or ""])
+    for line in (fr.patient_info.intake_form or "").splitlines():
+        label, _, value = line.partition(": ")
+        ws.append([label, value])
 
     def sheet_for(name: str, rows):
         s = wb.create_sheet(name)
