@@ -9,7 +9,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # AI provider — Claude (primary)
+    # Amjad's own model (tried first). Any OpenAI-compatible server. Empty = off.
+    local_ai_url: str = ""          # e.g. http://HOST:8000/v1
+    local_ai_model: str = ""
+    local_ai_key: str = ""
+    allow_cloud_fallback: bool = True  # False = never send data to Claude/Gemini
+
+    # AI provider — Claude
     anthropic_api_key: str = ""
     ai_model: str = "claude-sonnet-4-6"
     openai_api_base: str = ""
