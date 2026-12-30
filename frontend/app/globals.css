@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Caladea:wght@400;700&display=swap");
 
 :root {
   color-scheme: dark;
@@ -26,6 +26,11 @@ html, body {
 .font-mono-code {
   font-family: "IBM Plex Mono", monospace;
   letter-spacing: 0.02em;
+}
+
+.font-cambria {
+  font-family: Cambria, "Caladea", Georgia, serif;
+  font-variant-numeric: lining-nums;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
