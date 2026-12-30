@@ -67,7 +67,7 @@ async def run_direct(files, case_id: str, form: dict):
                               quoted_finding=c.supporting_evidence, justification=c.reason,
                               confidence_score=score) for c in coding.cpt + coding.icd10])
     add_identifiers(info, form)
-    report = FinalReport(case_id=case_id, executive_summary=f"Coded by Amjad Engine without AI. Documentation completeness {score}%. Needs human review.",
+    report = FinalReport(case_id=case_id, executive_summary=f"Documentation completeness {score}%. Needs human review.",
                          patient_info=info, diagnosis_table=coding.icd10, procedure_table=coding.cpt,
                          hcpcs_table=[], modifier_table=[], billing_summary=billing,
                          medical_necessity_review="Not assessed automatically.",
