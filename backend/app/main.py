@@ -21,6 +21,7 @@ from app.db.database import init_db
 from app.api.routes_analyze import router as analyze_router
 from app.api.routes_feedback import router as feedback_router
 from app.api.routes_xray import router as xray_router
+from app.api.routes_code import router as code_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -106,6 +107,7 @@ app.add_middleware(
 app.include_router(analyze_router)
 app.include_router(feedback_router)
 app.include_router(xray_router)
+app.include_router(code_router)
 
 
 @app.get("/api/health")
