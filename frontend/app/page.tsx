@@ -113,8 +113,11 @@ export default function HomePage() {
     setCaseForm(emptyCaseForm());
   };
 
+  const hasCaseData =
+    !!caseForm.case_notes.trim() || caseForm.procedures.some((p) => p.procedure_code.trim() || p.description.trim());
+
   const handleAnalyze = async () => {
-    if (files.length === 0) return;
+    if (files.length === 0 && !hasCaseData) return;
 
     const currentUser = auth.currentUser;
     if (!currentUser) {
@@ -369,7 +372,7 @@ export default function HomePage() {
 
           <button
             onClick={handleAnalyze}
-            disabled={files.length === 0 || analyzing}
+            disabled={(files.length === 0 && !hasCaseData) || analyzing}
             className="inline-flex items-center gap-2 rounded-md bg-teal-500 px-5 py-2.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Sparkles className="h-4 w-4" />
