@@ -58,6 +58,7 @@ class ClinicalExtraction(BaseModel):
     radiology_findings: list[str] = Field(default_factory=list)
     medical_necessity_notes: Optional[str] = None
     missing_fields: list[str] = Field(default_factory=list)
+    intake_form: Optional[str] = None  # what the user typed in the RCM form
 
 
 # ---------- Agent 3: Medical Coding ----------
