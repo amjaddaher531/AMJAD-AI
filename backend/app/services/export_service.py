@@ -81,7 +81,7 @@ def _section(title):
         ("LEFTPADDING", (1, 0), (1, 0), 8), ("TOPPADDING", (0, 0), (-1, -1), 2),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
     ]))
-    t.spaceBefore, t.spaceAfter, t.keepWithNext = 14, 8, 1
+    t.spaceBefore, t.spaceAfter, t.keepWithNext = 10, 6, 1
     return t
 
 
@@ -236,9 +236,9 @@ def build_pdf(result: PipelineResult) -> bytes:
                             bulletText="•") for r in fr.recommendations]
 
     sign = Table([["", "", ""], [_p("REVIEWED BY", LABEL), _p("SIGNATURE", LABEL), _p("DATE", LABEL)]],
-                 colWidths=[WIDTH * 0.4, WIDTH * 0.35, WIDTH * 0.25], rowHeights=[30, 18])
+                 colWidths=[WIDTH * 0.4, WIDTH * 0.35, WIDTH * 0.25], rowHeights=[22, 18])
     sign.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.8, NAVY)]))
-    story += [Spacer(1, 12), KeepTogether(sign)]
+    story += [Spacer(1, 4), KeepTogether(sign)]
 
     draw = _decorate(fr.case_id, fr.generated_at.strftime("%d %b %Y"))
     doc.build(story, onFirstPage=draw, onLaterPages=draw)
