@@ -5,7 +5,6 @@ import { Sparkles, BarChart3, LogIn, MessageCircle, CreditCard, Loader2 } from "
 import Image from "next/image";
 import logo from "./logo.png";
 import FileUpload from "@/components/FileUpload";
-import AgentTimeline from "@/components/AgentTimeline";
 import ReportView from "@/components/ReportView";
 import CaseIntakeForm, { emptyCaseForm, type CaseFormData } from "@/components/CaseIntakeForm";
 import type { PipelineResult } from "@/lib/types";
@@ -387,11 +386,9 @@ export default function HomePage() {
 
           {analyzing && (
             <div className="rounded-lg border border-ink-700 bg-ink-900/40 p-6">
-              <h3 className="font-display mb-6 text-sm font-medium text-slate-200">Agent Activity</h3>
-              <AgentTimeline events={[]} />
               <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
                 <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-teal-400" />
-                Running full pipeline — this typically takes 30–90 seconds depending on document volume.
+                Running — this typically takes 30–90 seconds depending on document volume.
               </p>
             </div>
           )}
